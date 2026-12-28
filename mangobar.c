@@ -4859,7 +4859,40 @@ static void iface_wifi_info(const char *ifn, char *ssid, size_t ssidsz,
         *dbm = -100 + stats.qual.qual / 2;
     }
   }
+  // if (ssid && ssidsz && ssid[0] == '\0') {
+  //   char cmd[256];
+  //   snprintf(cmd, sizeof(cmd), "iw dev %s link 2>/dev/null | awk -F'SSID: ' '/SSID:/{print $2}'", ifn);
+  //   FILE *fp = popen(cmd, "r");
+  //   if (fp) {
+  //     if (fgets(ssid, ssidsz, fp)) {
+  //       ssid[strcspn(ssid, "\r\n")] = '\0';
+  //     }
+  //     pclose(fp);
+  //   }
+  // }
+  //close(fd);
+
   close(fd);
+
+  if (ssid && ssidsz && ssid[0] == '\0') {
+    char cmd[128];
+    snprintf(cmd, sizeof(cmd), "iw dev '%s' link 2>/dev/null", ifn);
+    FILE *fp = popen(cmd, "r");
+    if (fp) {
+      char line[256];
+      while (fgets(line, sizeof(line), fp)) {
+        char *p = strstr(line, "SSID: ");
+        if (p) {
+          p += 6;
+          p[strcspn(p, "\r\n")] = '\0';
+          snprintf(ssid, ssidsz, "%s", p);
+          break;
+        }
+      }
+      pclose(fp);
+    }
+  }
+  
 }
 
 // IPv4 address currently assigned to the interface, as a dotted quad
